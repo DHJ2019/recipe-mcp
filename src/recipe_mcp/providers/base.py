@@ -64,6 +64,7 @@ class QueryConstraints(BaseModel):
     dietary: list[str] = Field(default_factory=list)
     cuisine: str | None = None
     dish_type: str | None = None
+    meal: str | None = None
     main_ingredient: str | None = None
     character: list[str] = Field(default_factory=list)
     max_minutes: int | None = None

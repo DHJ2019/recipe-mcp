@@ -248,7 +248,7 @@ The initial taxonomy supports observed product questions without attempting to m
 | Dietary suitability | vegan, vegetarian, pescatarian, omnivore | Ingredient flags plus validation rules |
 | Cuisine | Thai, Italian, Indian, Japanese, Korean, Chinese, Vietnamese, Mexican, Mediterranean, American, French, other | Model, controlled values |
 | Dish type | soup, salad, curry, stew, pasta, roast, stir-fry, sandwich, rice dish, noodle dish, other | Model, controlled values |
-| Meal/course | breakfast, lunch, dinner, starter, dessert, snack | Model when relevant |
+| Meal/course | breakfast, lunch, dinner, starter, dessert, snack | Model when relevant; drives the `meal` filter |
 | Primary ingredient | salmon, tuna, chicken, tofu, legumes | Ingredients plus model; drives the `main_ingredient` filter |
 | Total time | numeric minutes or unknown | Parsed from source |
 | Effort | quick, weeknight, weekend, project | Time plus model |
@@ -487,9 +487,11 @@ Accepts either a supported recipe URL or an informal recipe description. It extr
 
 Returns up to three recipes matching typed constraints and available ingredients.
 
-**Inputs:** dietary requirements, cuisine, dish type, `main_ingredient` (an ingredient or a group: beans/legumes, fish, seafood, shellfish, meat, poultry), mood/character, maximum time, available ingredients, maximum missing ingredients, `member: str | None`  
+**Inputs:** dietary requirements, cuisine, dish type, `meal` (breakfast, lunch, dinner, starter, dessert, snack), `main_ingredient` (an ingredient or a group: beans/legumes, fish, seafood, shellfish, meat, poultry), mood/character, maximum time, available ingredients, maximum missing ingredients, `member: str | None`  
 **Returns:** ranked matches with reasons, `contains` food types, `adapted_for` and `diet_swaps` when a recipe meets the requested diet only through its stated choices, missing ingredients, and source links  
 **Behavior:** read-only
+
+`meal` is a hard filter on the meal/course facet. Breakfast, starter, dessert and snack return only recipes tagged with that meal. Lunch and dinner also return recipes with no meal tag, because about half the collection has none and almost all of those are mains; a recipe tagged only for another meal (a dessert, say) is still excluded. Brunch, supper and appetizer map to breakfast, dinner and starter; any other value is an error that lists the valid meals, so a typo never reads as "nothing found".
 
 ### `get_recipe`
 
@@ -923,6 +925,8 @@ Videos and social posts stay stubs, classified from the title and marked `needs_
 **Offline export for the phone** `idea`. `recipe-mcp export` writes one searchable HTML or Markdown file to iCloud Drive or Google Drive, refreshed nightly. Read-only, no recommendations.
 
 **Local model fallback brain (Ollama)** `idea`. If unattended use of the Claude subscription stops being an option, the bot needs a brain on the Mac itself. A second brain behind `BRAIN=ollama`, calling the same MCP server.
+
+**Sweet or savory** `idea`. "Savory breakfasts" has no facet to filter on. The brain infers savory from ingredients, which works when the list is short and fails silently when it is not. A `flavor` facet (sweet, savory) set by the classifier, correctable like the others, and a `flavor` filter on `recommend_recipes`. It matters most for breakfast, dessert and snack, where both kinds are common. Open questions: is a third value needed for dishes that are both (a sweet-and-sour stir-fry), and should it be a facet or a free-form tag once household tags exist?
 
 ### Ops
 

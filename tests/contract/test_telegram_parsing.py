@@ -109,3 +109,41 @@ def test_composer_escapes_links_and_fits_limit() -> None:
     assert text.count("vegan if you") == 1  # not repeated in the reasons line
     conf = format_confirmation("Saved: Thai Pumpkin Soup\nVegan · Thai · soup? · 40 minutes")
     assert conf.startswith("<b>Saved: Thai Pumpkin Soup</b>") and "Reply to this message" in conf
+
+
+def test_like_as_comparison_is_not_a_rating() -> None:
+    # Regression: both messages were stored as "likes" for the first recipe in the list.
+    for text in (
+        "What about something like Shakshuka that's a breakfast?",
+        "That's not what I said. I said something like shakshuka is a breakfast.",
+    ):
+        p = parse_message(msg(text), BOT_MESSAGES, RECENT)
+        assert p.intent != Intent.RATE, text
+    replied = parse_message(msg("anything like this but vegan", reply_to=901), BOT_MESSAGES, RECENT)
+    assert replied.intent != Intent.RATE
+    # Wishes and comparisons without a request word (review of the first fix).
+    for text in (
+        "like this but vegan",
+        "I'd like it less spicy",
+        "we'd like this more often",
+        "looks like it",
+    ):
+        assert parse_message(msg(text), BOT_MESSAGES, RECENT).intent != Intent.RATE, text
+
+
+def test_typed_verdicts_and_reactions_still_rate() -> None:
+    for text, sentiment in (
+        ("I like it", Sentiment.LIKE),
+        ("we really like this one", Sentiment.LIKE),
+        ("like", Sentiment.LIKE),
+        ("like it!", Sentiment.LIKE),
+        ("really like this one", Sentiment.LIKE),
+        ("didn't like it", Sentiment.DISLIKE),
+        ("don't like it but love the sauce", Sentiment.DISLIKE),
+        ("liked it", Sentiment.LIKE),
+        ("I don't like it", Sentiment.DISLIKE),
+    ):
+        p = parse_message(msg(text, reply_to=901), BOT_MESSAGES, RECENT)
+        assert p.intent == Intent.RATE and p.sentiment == sentiment, text
+    q = parse_message(msg("what about this?", reply_to=900, reaction="👍"), BOT_MESSAGES, RECENT)
+    assert q.intent == Intent.RATE and q.sentiment == Sentiment.LIKE

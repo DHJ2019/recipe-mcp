@@ -125,6 +125,25 @@ def normalize_value(facet: Facet, value: str) -> tuple[str, str | None]:
     return "", cleaned or None
 
 
+# Words people use for a meal that are not in the vocabulary.
+MEAL_SYNONYMS: dict[str, str] = {
+    "brunch": "breakfast",
+    "supper": "dinner",
+    "appetizer": "starter",
+    "appetiser": "starter",
+}
+
+
+def normalize_meal(value: str) -> str | None:
+    """Map a requested meal onto the vocabulary; ``None`` when it is not a meal."""
+    cleaned = value.strip().lower()
+    if cleaned.endswith("s") and cleaned[:-1] in MEAL_VALUES + tuple(MEAL_SYNONYMS):
+        cleaned = cleaned[:-1]
+    if cleaned in MEAL_VALUES:
+        return cleaned
+    return MEAL_SYNONYMS.get(cleaned)
+
+
 def effort_for_minutes(total_minutes: int | None) -> str | None:
     """Deterministic effort bucket from total time; ``None`` when time is unknown."""
     if total_minutes is None:

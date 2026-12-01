@@ -70,3 +70,15 @@ def test_parse_sentiment_from_emoji_and_words() -> None:
     assert parse_sentiment("We both loved this") == Sentiment.LOVE
     assert parse_sentiment("Don't recommend this to me again") == Sentiment.DISLIKE
     assert parse_sentiment("what's for dinner?") is None
+
+
+def test_like_needs_a_subject_or_object_to_be_a_verdict() -> None:
+    assert parse_sentiment("something like shakshuka") is None
+    assert parse_sentiment("looks like a breakfast") is None
+    assert parse_sentiment("I like it") == Sentiment.LIKE
+    assert parse_sentiment("we both like this") == Sentiment.LIKE
+    assert parse_sentiment("I don't like it") == Sentiment.DISLIKE
+    assert parse_sentiment("I'd like it less spicy") is None
+    assert parse_sentiment("like this but vegan") is None
+    assert parse_sentiment("we didn't like it") == Sentiment.DISLIKE
+    assert parse_sentiment("like it") == Sentiment.LIKE

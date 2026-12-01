@@ -16,3 +16,4 @@ Never cite commit ids or private issue numbers here. The public copy has differe
 - 2026-09-23 (spec v3.5). People can correct an ingredient's food types for one recipe, but cannot set dietary suitability directly. Why: the dietary rules stay the only judge, and each correction becomes a regression case.
 - 2026-11-06. The backlog lives in the spec's Roadmap section, not in a separate ideas file. Why: the public copy is published from this repository, so the backlog travels with the spec and readers of either copy see it.
 - 2026-11-06. CLAUDE.md is `@AGENTS.md`. Why: one file for both tools means nothing to keep in sync.
+- 2026-11-28. `recommend_recipes` takes a `meal` filter. Breakfast, starter, dessert and snack are strict; lunch and dinner also accept recipes with no meal tag. Why: "top three breakfasts" could not be asked for, and a strict dinner filter would hide the half of the collection that has no meal tag.

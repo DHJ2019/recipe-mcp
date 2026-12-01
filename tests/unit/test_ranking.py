@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from recipe_mcp.domain import ranking
+from recipe_mcp.domain import ranking, taxonomy
 from recipe_mcp.domain.ingredients import normalize_ingredients
 from recipe_mcp.domain.models import (
     Classification,
@@ -236,3 +236,39 @@ def test_vegan_request_includes_stated_choices_after_exact_matches() -> None:
     assert "vegan if you use vegetable broth" in adapted.reasons
     # As written the soup is still omnivore.
     assert adapted.classifications["dietary_suitability"] == ["omnivore"]
+
+
+def _with_meals(recipe: Recipe, meals: list[str]) -> Recipe:
+    r = recipe.model_copy(deep=True)
+    r.classifications.extend(
+        Classification(facet=Facet.MEAL, value=m, source=FacetSource.USER) for m in meals
+    )
+    return r
+
+
+def test_meal_filter_is_strict_except_untagged_mains() -> None:
+    muffins = _with_meals(DRAFT, ["breakfast"])
+    soup = _with_meals(SOUP, ["lunch", "dinner"])
+    untagged = SALMON
+    breakfast = RecommendationRequest(meal="breakfast")
+    assert ranking.rejection_reason(muffins, breakfast, [], NOW) is None
+    assert ranking.rejection_reason(soup, breakfast, [], NOW) == "meal"
+    assert ranking.rejection_reason(untagged, breakfast, [], NOW) == "meal"
+    dinner = RecommendationRequest(meal="dinner")
+    assert ranking.rejection_reason(soup, dinner, [], NOW) is None
+    assert ranking.rejection_reason(untagged, dinner, [], NOW) is None
+    assert ranking.rejection_reason(muffins, dinner, [], NOW) == "meal"
+
+
+def test_dessert_only_recipe_is_not_a_dinner() -> None:
+    cake = _with_meals(DRAFT, ["dessert"])
+    assert ranking.rejection_reason(cake, RecommendationRequest(meal="dinner"), [], NOW) == "meal"
+    assert ranking.rejection_reason(cake, RecommendationRequest(meal="dessert"), [], NOW) is None
+
+
+def test_normalize_meal_maps_synonyms_and_rejects_others() -> None:
+    assert taxonomy.normalize_meal(" Breakfasts ") == "breakfast"
+    assert taxonomy.normalize_meal("brunch") == "breakfast"
+    assert taxonomy.normalize_meal("supper") == "dinner"
+    assert taxonomy.normalize_meal("appetizers") == "starter"
+    assert taxonomy.normalize_meal("elevenses") is None

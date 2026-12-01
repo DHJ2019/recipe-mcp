@@ -283,6 +283,11 @@ class FakeModelClient:
             lowered,
         ):
             out.exclude_recent = True
+        for word in re.findall(r"[a-z]+", lowered):
+            meal = taxonomy.normalize_meal(word)
+            if meal is not None:
+                out.meal = meal
+                break
         based = re.search(r"\b([a-z]+)[- ]based\b", lowered)
         if based:
             out.main_ingredient = based.group(1)

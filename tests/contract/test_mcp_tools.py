@@ -35,6 +35,7 @@ async def test_tool_list_and_schemas(seeded_ctx: AppContext) -> None:
         "dietary",
         "cuisine",
         "dish_type",
+        "meal",
         "main_ingredient",
         "character",
         "max_minutes",
@@ -289,3 +290,23 @@ async def test_every_tool_has_description(seeded_ctx: AppContext, name: str) -> 
     async with Client(build_server(seeded_ctx)) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
     assert tools[name].description
+
+
+async def test_recommend_by_meal(seeded_ctx: AppContext) -> None:
+    # Regression: "top three breakfasts" had no filter to ask with.
+    recipe = seeded_ctx.recipes.get(1)
+    assert recipe is not None and recipe.id is not None
+    seeded_ctx.corrections.correct(recipe.id, facet_corrections={"meal": ["breakfast"]})
+    async with Client(build_server(seeded_ctx)) as client:
+        breakfast = await client.call_tool("recommend_recipes", {"meal": "Breakfast", "limit": 10})
+        dinner = await client.call_tool("recommend_recipes", {"meal": "dinner", "limit": 10})
+        brunch = await client.call_tool("recommend_recipes", {"meal": "brunch", "limit": 10})
+        bad = await client.call_tool("recommend_recipes", {"meal": "elevenses"})
+    data = _payload(breakfast)
+    assert data["request"]["meal"] == "breakfast"
+    assert recipe.id in {r["recipe_id"] for r in data["results"]}
+    assert all("breakfast" in r["classifications"]["meal"] for r in data["results"])
+    assert recipe.id not in {r["recipe_id"] for r in _payload(dinner)["results"]}
+    assert _payload(dinner)["count"] >= 1
+    assert _payload(brunch)["results"] == data["results"]
+    assert bad.is_error and "breakfast" in str(bad.content)

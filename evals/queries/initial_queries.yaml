@@ -61,3 +61,9 @@ queries:
     constraints: {character: [rich]}
     expected_constraints: {character: [rich]}
     expected_any: [Red Wine Braised Beef Short Ribs, Mushroom Risotto, Thai Green Curry with Tofu]
+
+  - id: q11
+    text: Our top three breakfasts.
+    constraints: {meal: breakfast}
+    expected_constraints: {meal: breakfast}
+    expected_any: [Spiced Tomato Baked Eggs]

@@ -362,6 +362,28 @@ recipes:
       cooking_method: no-cook
       health_orientation: light
 
+  - title: Spiced Tomato Baked Eggs
+    source_type: other
+    source_url: https://example.com/recipes/spiced-tomato-baked-eggs
+    servings: 2
+    total_minutes: 30
+    ingredients:
+      - 2 tablespoons olive oil
+      - 1 onion, sliced
+      - 1 red pepper, sliced
+      - 1 teaspoon ground cumin
+      - 1 can chopped tomatoes
+      - 4 eggs
+      - salt
+    classifications:
+      cuisine: mediterranean
+      dish_type: other
+      meal: [breakfast]
+      primary_ingredient: [eggs, tomato]
+      character: [cozy]
+      cooking_method: other
+      health_orientation: balanced
+
 # Demo ratings for the synthetic household (members Alex and Sam). cooked_at is
 # deliberately old so "not cooked recently" queries still return results.
 feedback:
