@@ -138,7 +138,7 @@ make doctor
 make demo
 ```
 
-`make demo` loads 15 invented recipes and two demo members (`alex` and `sam`), seeds a
+`make demo` loads the invented recipes in `evals/recipes/synthetic_recipes.yaml` and two demo members (`alex` and `sam`), seeds a
 few ratings, and prints three recommendations for "something cozy under 45 minutes".
 Expected output is three titles from the synthetic set with time, tags and a reason,
 for example Thai Pumpkin Soup, Cabbage and White Bean Soup and Cauliflower Dal.

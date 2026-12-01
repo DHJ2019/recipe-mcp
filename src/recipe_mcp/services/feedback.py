@@ -9,18 +9,35 @@ from recipe_mcp.domain import feedback as feedback_rules
 from recipe_mcp.domain import limits
 from recipe_mcp.domain.models import Feedback, FeedbackSummary, Sentiment, utcnow_iso
 
+# Bare "like" is usually a comparison ("something like shakshuka", "looks like it") or
+# a wish ("I'd like it less spicy", "like this but vegan"), not a verdict. It counts
+# only after a plain subject ("I like it", "we really like this") or as the whole
+# reply ("like", "like it", "really like this one").
+_LIKE_AS_VERDICT = (
+    r"\b(?:i|we|you|they)\s+(?:all\s+|both\s+|really\s+|do\s+)*like\b"
+    r"|^\s*(?:really\s+)?like(?:\s+(?:it|this|that|them)(?:\s+one)?)?\s*[.!]*\s*$"
+)
+
 _SENTIMENT_PATTERNS: list[tuple[Sentiment, re.Pattern[str]]] = [
     (
         Sentiment.DISLIKE,
         re.compile(
-            r"👎|\bdon'?t recommend|\bdidn'?t like|\bhated|\bnot again|\bno thanks|\bdislike", re.I
+            r"👎|\bdon'?t recommend|\b(?:didn'?t|don'?t|do not|did not) like|\bhated"
+            r"|\bnot again|\bno thanks|\bdislike",
+            re.I,
         ),
     ),
     (
         Sentiment.LOVE,
         re.compile(r"❤️|❤|😍|🤩|\bloved?\b|\bfavou?rite|\bamazing|\bdefinitely again", re.I),
     ),
-    (Sentiment.LIKE, re.compile(r"👍|🙂|\bliked?\b|\bgood\b|\bnice\b|\benjoyed|\bwas fine", re.I)),
+    (
+        Sentiment.LIKE,
+        re.compile(
+            r"👍|🙂|\bliked\b|" + _LIKE_AS_VERDICT + r"|\bgood\b|\bnice\b|\benjoyed|\bwas fine",
+            re.I,
+        ),
+    ),
 ]
 
 

@@ -17,6 +17,7 @@ from recipe_mcp.adapters.mcp.schemas import (
     RecommendRecipesOut,
     SaveRecipeOut,
 )
+from recipe_mcp.domain import taxonomy
 from recipe_mcp.domain.limits import InputTooLarge
 from recipe_mcp.domain.models import FacetSource, Recipe, RecommendationRequest, Sentiment
 from recipe_mcp.services.container import AppContext
@@ -47,8 +48,9 @@ INSTRUCTIONS = (
     "Shared household recipe store. The server is deterministic and calls no model: you, "
     "the client agent, do the parsing and classifying. Results come only from stored "
     "recipes; never invent recipes. "
-    "recommend_recipes takes typed constraints (dietary, cuisine, dish_type, main_ingredient, "
-    "character/mood, max_minutes, available_ingredients). main_ingredient is what the dish is "
+    "recommend_recipes takes typed constraints (dietary, cuisine, dish_type, meal, "
+    "main_ingredient, character/mood, max_minutes, available_ingredients). Pass meal for "
+    "'breakfast ideas' or 'a dessert'. main_ingredient is what the dish is "
     "built around: an ingredient ('mushroom') or a group (beans, legumes, fish, seafood, "
     "shellfish, meat, poultry). "
     "Dietary labels come from each ingredient's food types (meat, fish, shellfish, dairy, "
@@ -155,7 +157,10 @@ def build_server(ctx: AppContext) -> MCPServer[Any]:
         description=(
             "Recommend up to three stored recipes matching typed constraints. dietary values: "
             "vegan, vegetarian, pescatarian, omnivore. character values: bright, fresh, light, "
-            "cozy, rich, spicy. main_ingredient: what the dish is built around, an ingredient "
+            "cozy, rich, spicy. meal: breakfast, lunch, dinner, starter, dessert, snack; only "
+            "recipes for that meal are returned (lunch and dinner include untagged mains); "
+            "brunch and supper map to breakfast and dinner, other values are an error. "
+            "main_ingredient: what the dish is built around, an ingredient "
             "('mushroom', 'chickpeas') or a group (beans, legumes, fish, seafood, shellfish, "
             "meat, poultry); only matching recipes are returned. excluded_ingredients takes "
             "ingredients ('carrots') or whole food types (dairy, egg, meat, fish, shellfish, "
@@ -168,6 +173,7 @@ def build_server(ctx: AppContext) -> MCPServer[Any]:
         dietary: list[str] | None = None,
         cuisine: str | None = None,
         dish_type: str | None = None,
+        meal: str | None = None,
         main_ingredient: str | None = None,
         character: list[str] | None = None,
         max_minutes: int | None = None,
@@ -179,10 +185,14 @@ def build_server(ctx: AppContext) -> MCPServer[Any]:
         limit: int = 3,
     ) -> dict[str, Any]:
         member_id = _member_id(ctx, member) if member else None
+        meal_value = taxonomy.normalize_meal(meal) if meal else None
+        if meal and meal_value is None:
+            raise ToolError(f"unknown meal {meal!r}; use one of: {', '.join(taxonomy.MEAL_VALUES)}")
         request = RecommendationRequest(
             dietary=[d.lower() for d in dietary or []],
             cuisine=cuisine.lower() if cuisine else None,
             dish_type=dish_type.lower() if dish_type else None,
+            meal=meal_value,
             main_ingredient=main_ingredient.strip().lower() if main_ingredient else None,
             character=[c.lower() for c in character or []],
             max_minutes=max_minutes,

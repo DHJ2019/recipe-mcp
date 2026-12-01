@@ -64,11 +64,20 @@ _BEHALF_SENTIMENT = {
     "loved": Sentiment.LOVE,
     "liked": Sentiment.LIKE,
 }
-_RECOMMEND_RE = re.compile(
-    r"\b(what can we|what should|something|recommend|ideas?|dinner|lunch|cook"
-    r"|make tonight|suggest)\b",
-    re.I,
+# Phrases that ask for ideas. A typed message with one (or ending in "?") goes to the
+# brain, which can still record a rating with rate_recipe. Without this, "what about
+# something like shakshuka?" was stored as a rating.
+_REQUEST_WORDS = (
+    r"what can we|what should|something|anything|recommend|ideas?|suggest|what about|how about"
 )
+_REQUEST_RE = re.compile(rf"\b({_REQUEST_WORDS})\b", re.I)
+_RECOMMEND_RE = re.compile(rf"\b({_REQUEST_WORDS}|dinner|lunch|cook|make tonight)\b", re.I)
+
+
+def _is_typed_request(message: IncomingMessage, text: str) -> bool:
+    return message.reaction is None and (
+        text.rstrip().endswith("?") or bool(_REQUEST_RE.search(text))
+    )
 
 
 def parse_message(
@@ -115,7 +124,11 @@ def parse_message(
         return ParsedMessage(
             intent=Intent.CORRECT, text=text, recipe_id=target, total_minutes=int(minutes.group(1))
         )
-    if sentiment is not None and (target is not None or (recent and len(text) <= 80)):
+    if (
+        sentiment is not None
+        and not _is_typed_request(message, text)
+        and (target is not None or (recent and len(text) <= 80))
+    ):
         return ParsedMessage(
             intent=Intent.RATE,
             text=text,

@@ -82,12 +82,13 @@ def classify_saved_link_task(recipe_id: int) -> str:
 
 INTERPRET_QUERY = Prompt(
     name="interpret_query",
-    version="v3",
+    version="v4",
     system=(
         "Extract typed recipe-search constraints from a request. Use only the vocabulary: "
         f"dietary: {_vocab(taxonomy.DIETARY_VALUES)}; cuisine: {_vocab(taxonomy.CUISINE_VALUES)}; "
-        f"dish_type: {_vocab(taxonomy.DISH_TYPE_VALUES)}; "
+        f"dish_type: {_vocab(taxonomy.DISH_TYPE_VALUES)}; meal: {_vocab(taxonomy.MEAL_VALUES)}; "
         f"character: {_vocab(taxonomy.CHARACTER_VALUES)}. "
+        "A named meal ('breakfast ideas', 'something for dessert') goes in meal. "
         "'healthy' or 'light' maps to character 'light'. 'cozy', 'comforting' map to 'cozy'. "
         "'quick' without a number means max_minutes 30. Ingredients the user says they have "
         "go in available_ingredients. What the dish should be built around ('a mushroom "

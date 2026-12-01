@@ -23,9 +23,9 @@ async def test_fresh_clone_gate() -> None:
     ctx = build_context(settings, model=FakeModelClient())
     try:
         recipes, ratings = fixtures.seed_demo(ctx)
-        assert len(recipes) == 15 and ratings == 7
+        assert len(recipes) == 16 and ratings == 7
         recipes2, ratings2 = fixtures.seed_demo(ctx)
-        assert len(recipes2) == 15 and ratings2 == 0  # idempotent
+        assert len(recipes2) == 16 and ratings2 == 0  # idempotent
         async with Client(build_server(ctx)) as client:
             rec = await client.call_tool(
                 "recommend_recipes", {"character": ["cozy"], "max_minutes": 45}

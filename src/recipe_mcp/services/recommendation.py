@@ -7,7 +7,7 @@ from datetime import datetime
 
 from recipe_mcp.db.repositories import FeedbackRepository, MemberRepository, RecipeRepository
 from recipe_mcp.domain import feedback as feedback_rules
-from recipe_mcp.domain import ranking
+from recipe_mcp.domain import ranking, taxonomy
 from recipe_mcp.domain.models import RecommendationRequest, RecommendationResult
 from recipe_mcp.providers.base import ModelClient, QueryConstraints
 
@@ -65,6 +65,7 @@ class RecommendationService:
             dietary=constraints.dietary,
             cuisine=constraints.cuisine,
             dish_type=constraints.dish_type,
+            meal=taxonomy.normalize_meal(constraints.meal) if constraints.meal else None,
             main_ingredient=constraints.main_ingredient,
             character=constraints.character,
             max_minutes=constraints.max_minutes,

@@ -119,6 +119,17 @@ def main_ingredient_match(recipe: Recipe, wanted: str) -> str | None:
     return None
 
 
+# Meals an untagged recipe is assumed to fit: most recipes without a meal tag are mains.
+MEALS_FOR_UNTAGGED = frozenset({"lunch", "dinner"})
+
+
+def meal_matches(recipe: Recipe, meal: str) -> bool:
+    meals = recipe.facet_values(Facet.MEAL)
+    if not meals:
+        return meal.lower() in MEALS_FOR_UNTAGGED
+    return meal.lower() in meals
+
+
 def rejection_reason(
     recipe: Recipe,
     request: RecommendationRequest,
@@ -136,6 +147,8 @@ def rejection_reason(
         return "cuisine"
     if request.dish_type and request.dish_type.lower() not in recipe.facet_values(Facet.DISH_TYPE):
         return "dish_type"
+    if request.meal and not meal_matches(recipe, request.meal):
+        return "meal"
     if request.main_ingredient and main_ingredient_match(recipe, request.main_ingredient) is None:
         return "main_ingredient"
     excluded = [
